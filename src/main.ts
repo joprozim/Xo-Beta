@@ -471,10 +471,6 @@ const qaRuntimeIssues = installQaConsoleCapture();
 // Boot
 // ---------------------------------------------------------------------------
 
-function isTouchOnlyDevice(): boolean {
-  return 'ontouchstart' in window && !window.matchMedia('(pointer: fine)').matches;
-}
-
 async function setLoad(pct: number, status: string): Promise<void> {
   $('loading-fill').style.width = `${Math.round(pct * 100)}%`;
   $('loading-status').textContent = status;
@@ -506,12 +502,6 @@ async function preloadMapEnvironment(
 
 async function boot(): Promise<void> {
   initLang();
-  if (isTouchOnlyDevice()) {
-    $('loading-screen').classList.add('hidden');
-    $('mobile-gate').classList.remove('hidden');
-    return;
-  }
-
   hud = new Hud();
   audio = new AudioEngine();
 
