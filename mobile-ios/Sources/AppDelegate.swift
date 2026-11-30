@@ -41,11 +41,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
             return
         }
 
-        let controller = WKUserContentController()
-        controller.addUserScript(WKUserScript(source: Self.mobileShim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-
         let config = WKWebViewConfiguration()
-        config.userContentController = controller
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
 
@@ -105,10 +101,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
         decisionHandler(.allow)
     }
 
-    private static let mobileShim = #"""
-    // Identify the native iOS wrapper without pretending the device has a mouse.
-    window.__XO_IOS_APP__ = true;
-    """#
+
 }
 
 private final class LocalGameServer {
