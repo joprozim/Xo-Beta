@@ -85,6 +85,26 @@ class MainActivity : Activity() {
               return originalMatchMedia(query);
             };
 
+            // Provide a virtual Pointer Lock contract so PlayerController accepts
+            // touch-drag mousemove deltas as desktop camera input.
+            let virtualLockedCanvas = null;
+            try {
+              Object.defineProperty(document, 'pointerLockElement', {
+                configurable: true, get: () => virtualLockedCanvas
+              });
+              HTMLCanvasElement.prototype.requestPointerLock = function() {
+                virtualLockedCanvas = this;
+                document.dispatchEvent(new Event('pointerlockchange'));
+                return Promise.resolve();
+              };
+              document.exitPointerLock = function() {
+                virtualLockedCanvas = null;
+                document.dispatchEvent(new Event('pointerlockchange'));
+              };
+            } catch (error) {
+              console.warn('Xo Beta virtual pointer lock unavailable', error);
+            }
+
             const held = new Set();
             const codes = {w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',jump:'Space',run:'ShiftLeft',use:'KeyE',reload:'KeyR'};
             const press = code => {
