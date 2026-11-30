@@ -6,7 +6,8 @@ Native iOS wrapper for iPhone, including iPhone 8 Plus. The app now packages the
 - iOS deployment target: 15.0.
 - Landscape full-screen layout.
 - WKWebView loads `Resources/Game/index.html` from the app bundle.
-- The complete Vite production output, including `public/assets`, is copied into the app during CI.
+- The complete Vite production output, including `public/assets`, is copied into `mobile-ios/Game` and embedded as a folder resource in the app bundle.
+- CI verifies the game folder exists inside the built `.app`, checks its file count and size against the source folder, then unpacks the IPA and compares the packaged game folder byte-for-byte before uploading.
 - Existing touch controls and virtual pointer-lock shim are retained.
 - Game startup does not require the published website or an internet connection. Online multiplayer/signaling still requires internet.
 
