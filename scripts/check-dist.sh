@@ -19,16 +19,27 @@ for required in \
   fi
 done
 
-# SPA fallbacks are served at arbitrary deep paths. Relative bundle URLs such
-# as ./assets/app.js would resolve below that route and return the HTML fallback
-# instead of JavaScript, so the production shell must use origin-root URLs.
-if grep -E -q '(src|href)="(\./)?assets/' dist/index.html; then
-  echo "dist audit FAILED — relative asset URL breaks deep SPA routes"
-  exit 1
-fi
-if ! grep -E -q '(src|href)="/assets/' dist/index.html; then
-  echo "dist audit FAILED — production shell has no origin-root asset URLs"
-  exit 1
+# Hosted web builds need origin-root URLs because the host serves SPA
+# fallbacks at arbitrary deep paths. Bundled mobile builds instead need
+# relative URLs so the same output resolves from the app's local resource folder.
+if [ "${XO_MOBILE_BUILD:-0}" = "1" ]; then
+  if grep -E -q '(src|href)="/assets/' dist/index.html; then
+    echo "dist audit FAILED — mobile bundle contains origin-root asset URLs"
+    exit 1
+  fi
+  if ! grep -E -q '(src|href)="\./assets/' dist/index.html; then
+    echo "dist audit FAILED — mobile shell has no relative asset URLs"
+    exit 1
+  fi
+else
+  if grep -E -q '(src|href)="(\./)?assets/' dist/index.html; then
+    echo "dist audit FAILED — relative asset URL breaks deep SPA routes"
+    exit 1
+  fi
+  if ! grep -E -q '(src|href)="/assets/' dist/index.html; then
+    echo "dist audit FAILED — production shell has no origin-root asset URLs"
+    exit 1
+  fi
 fi
 
 public_assets_list=$(mktemp)
