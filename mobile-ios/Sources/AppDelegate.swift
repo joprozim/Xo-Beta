@@ -122,7 +122,7 @@ private final class LocalGameServer {
                 switch state {
                 case .ready:
                     guard let port = server.port?.rawValue,
-                          let url = URL(string: "http://127.0.0.1:\(port)/index.html") else {
+                          let url = URL(string: "http://127.0.0.1:\(port)/index.html?xoNativeIOS=1") else {
                         DispatchQueue.main.async { completion(nil) }
                         return
                     }
