@@ -43,8 +43,28 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
+        let compatibilityScript = """
+        (() => {
+          const original = window.matchMedia.bind(window);
+          window.matchMedia = (query) => {
+            if (query === '(pointer: fine)' || query === '(any-pointer: fine)') {
+              const result = original(query);
+              return new Proxy(result, { get(target, key) {
+                if (key === 'matches') return true;
+                const value = Reflect.get(target, key, target);
+                return typeof value === 'function' ? value.bind(target) : value;
+              }});
+            }
+            return original(query);
+          };
+        })();
+        """
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: compatibilityScript, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        )
 
         webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
         webView.navigationDelegate = self
         webView.isOpaque = false
         webView.backgroundColor = .black
@@ -82,7 +102,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
 
     private func showLoadError(_ error: Error) {
         statusLabel.isHidden = false
-        statusLabel.text = "Não foi possível abrir o Xo Beta.\nVerifique a conexão e tente novamente.\n\(error.localizedDescription)"
+        statusLabel.text = "Não foi possível abrir o Xo Beta.\nVerifique a conexão.\n\(error.localizedDescription)"
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
