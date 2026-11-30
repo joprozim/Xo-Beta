@@ -506,7 +506,8 @@ async function preloadMapEnvironment(
 
 async function boot(): Promise<void> {
   initLang();
-  if (isTouchOnlyDevice()) {
+  const isNativeIOSApp = new URLSearchParams(window.location.search).get('xoNativeIOS') === '1';
+  if (isTouchOnlyDevice() && !isNativeIOSApp) {
     $('loading-screen').classList.add('hidden');
     $('mobile-gate').classList.remove('hidden');
     return;
