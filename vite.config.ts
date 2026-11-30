@@ -36,7 +36,7 @@ export default defineConfig({
   // Cloudflare serves this project at the origin root. Absolute bundle URLs
   // keep SPA fallbacks such as /play/neocity from resolving ./assets beneath
   // the deep route and receiving HTML in place of JavaScript.
-  base: '/',
+  base: process.env.XO_MOBILE_BUILD === '1' ? './' : '/',
   plugins: [legalNotices()],
   define: {
     __XO_BUILD_HASH__: JSON.stringify(buildHash()),

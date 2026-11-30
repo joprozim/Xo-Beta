@@ -20,6 +20,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
 final class GameViewController: UIViewController, WKNavigationDelegate {
     private var webView: WKWebView!
+    private var gameRoot: URL?
 
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
@@ -28,6 +29,17 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
+
+        guard let resourceRoot = Bundle.main.resourceURL?.appendingPathComponent("Game", isDirectory: true) else {
+            showStartupError("Game files are missing from this app build.")
+            return
+        }
+        let indexURL = resourceRoot.appendingPathComponent("index.html")
+        guard FileManager.default.fileExists(atPath: indexURL.path) else {
+            showStartupError("The bundled game index.html was not found.")
+            return
+        }
+        gameRoot = resourceRoot
 
         let controller = WKUserContentController()
         controller.addUserScript(WKUserScript(source: Self.mobileShim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -54,11 +66,29 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        webView.load(URLRequest(url: URL(string: "https://joprozim.github.io/Xo-Beta/")!))
+        webView.loadFileURL(indexURL, allowingReadAccessTo: resourceRoot)
+    }
+
+    private func showStartupError(_ message: String) {
+        let label = UILabel()
+        label.text = message
+        label.textColor = .white
+        label.textAlignment = .center
+        label.numberOfLines = 0
+        label.font = .systemFont(ofSize: 16, weight: .semibold)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
+            label.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
+            label.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+        ])
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        guard let url = navigationAction.request.url, url.scheme == "https", url.host == "joprozim.github.io" else {
+        guard let url = navigationAction.request.url, url.isFileURL,
+              let root = gameRoot?.standardizedFileURL,
+              url.standardizedFileURL.path.hasPrefix(root.path + "/") else {
             decisionHandler(.cancel)
             return
         }

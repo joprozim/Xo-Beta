@@ -7,16 +7,19 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.WebViewAssetLoader
 import android.widget.FrameLayout
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
-    private val gameUrl = "https://joprozim.github.io/Xo-Beta/"
-    private val gameOrigin = "https://joprozim.github.io"
+    private lateinit var assetLoader: WebViewAssetLoader
+    private val gameUrl = "https://appassets.androidplatform.net/assets/game/index.html"
+    private val gameOrigin = "https://appassets.androidplatform.net"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,19 +31,30 @@ class MainActivity : Activity() {
             View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         )
 
+        assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         webView = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             settings.userAgentString = settings.userAgentString
                 .replace("; wv", "")
                 .replace(Regex(" Chrome/[0-9.]+"), " Chrome/120.0.0.0")
                 .replace(Regex(" Mobile Safari"), " Safari")
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
+                    return assetLoader.shouldInterceptRequest(request.url)
+                }
+
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    return request.url.scheme != "https" || request.url.host != "joprozim.github.io"
+                    return request.url.scheme != "https" || request.url.host != "appassets.androidplatform.net"
                 }
             }
         }

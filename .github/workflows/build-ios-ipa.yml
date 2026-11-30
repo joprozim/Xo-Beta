@@ -7,6 +7,17 @@ on:
       - xo-beta-mobile
     paths:
       - "mobile-ios/**"
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "scripts/**"
+      - "docs/ASSET*"
+      - "LICENSE"
+      - "THIRD_PARTY_NOTICES.md"
       - ".github/workflows/build-ios-ipa.yml"
 
 permissions:
@@ -15,10 +26,26 @@ permissions:
 jobs:
   build-ios:
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Build the game for local app resources
+        run: |
+          npm ci
+          XO_MOBILE_BUILD=1 npm run build
+          test -s dist/index.html
+          mkdir -p mobile-ios/Resources/Game
+          cp -R dist/. mobile-ios/Resources/Game/
+          test -s mobile-ios/Resources/Game/index.html
+          du -sh mobile-ios/Resources/Game
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -45,12 +72,12 @@ jobs:
           mkdir -p mobile-ios/package/Payload
           cp -R "mobile-ios/build/DerivedData/Build/Products/Release-iphoneos/Xo Beta.app" mobile-ios/package/Payload/
           cd mobile-ios/package
-          zip -r ../Xo-Beta-iPhone-unsigned.ipa Payload
+          zip -qr ../Xo-Beta-iPhone-unsigned.ipa Payload
 
       - name: Upload iPhone IPA
         uses: actions/upload-artifact@v4
         with:
-          name: xo-beta-iphone-unsigned-ipa
+          name: xo-beta-iphone-offline-unsigned-ipa
           path: mobile-ios/Xo-Beta-iPhone-unsigned.ipa
           if-no-files-found: error
           retention-days: 14

@@ -1,25 +1,19 @@
 # Xo Beta Mobile (Android)
 
-Isolated Android wrapper experiment. It does not modify desktop game source.
+Isolated Android wrapper. The production game is bundled inside the APK and served through AndroidX WebViewAssetLoader; the app no longer downloads the game shell or assets from the published website.
 
 ## Scope
-- Android WebView loads the published Xo Beta URL.
-- Desktop-style user agent and a document-start pointer-capability shim test the desktop-only startup gate.
-- On-screen controls send synthetic KeyboardEvents for WASD, Space, Shift, E, and R.
-- Touch drag forwards mouse-movement deltas for camera look.
-- The game remains remotely hosted; this is a wrapper, not a fork.
+- Bundles the complete Vite production output, including local models, maps, textures, audio, fonts, and scripts.
+- Loads the packaged game at the HTTPS appassets origin so relative resources and fetch requests stay local.
+- Retains the desktop-style startup shim, virtual pointer lock, and on-screen touch controls.
+- Game startup and local single-player content can work without internet. Online multiplayer/signaling still requires internet.
+- Desktop game source remains isolated from the wrapper; only the Vite build base changes for mobile packaging.
 
 ## Build
-Open this folder in Android Studio, install Android SDK 35, sync Gradle, and run the app configuration on a device. AndroidX WebKit is required for document-start script injection.
+GitHub Actions installs Node.js 22, runs `XO_MOBILE_BUILD=1 npm run build`, copies `dist/` into `app/src/main/assets/game`, then builds the APK with Gradle.
 
-## Known limitations
-Synthetic keyboard events are untrusted, but PlayerController currently reads KeyboardEvent.code and does not check isTrusted. Verify on a real device.
-The game uses Pointer Lock for mouse look; the touch-drag shim is experimental and needs device validation.
-The game uses Three.js WebGPURenderer. Actual WebView GPU support and fallback behavior must be tested.
-No APK build or physical-device test has been performed yet.
+## Validation
+CI checks the packaged entry point and compiles the APK. Real-device testing is still required for GPU rendering, touch controls, audio, and offline gameplay.
 
 ## Security
-The WebView is restricted to the configured HTTPS game host. Do not expose a JavaScript bridge to arbitrary remote content.
-
-## Next
-Build, confirm startup gate bypass, test renderer initialization, validate simultaneous WASD and camera drag, then tune controls.
+The app uses WebViewAssetLoader instead of enabling broad file-URL access. The wrapper restricts top-level navigation to its local appassets origin. Network requests initiated by the game may still reach the game's online signaling services.
