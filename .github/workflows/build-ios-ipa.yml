@@ -41,10 +41,12 @@ jobs:
           npm install --no-audit --no-fund
           XO_MOBILE_BUILD=1 npm run build
           test -s dist/index.html
-          mkdir -p mobile-ios/Resources/Game
-          cp -R dist/. mobile-ios/Resources/Game/
-          test -s mobile-ios/Resources/Game/index.html
-          du -sh mobile-ios/Resources/Game
+          mkdir -p mobile-ios/Game
+          cp -R dist/. mobile-ios/Game/
+          test -s mobile-ios/Game/index.html
+          test -d mobile-ios/Game/assets
+          echo "Bundled source files: $(find mobile-ios/Game -type f | wc -l | tr -d ' ')"
+          du -sh mobile-ios/Game
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -66,12 +68,34 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+      - name: Verify game resources are inside the iPhone app
+        run: |
+          APP="mobile-ios/build/DerivedData/Build/Products/Release-iphoneos/Xo Beta.app"
+          test -s "$APP/Game/index.html"
+          test -d "$APP/Game/assets"
+          SOURCE_FILES="$(find mobile-ios/Game -type f | wc -l | tr -d ' ')"
+          APP_FILES="$(find "$APP/Game" -type f | wc -l | tr -d ' ')"
+          SOURCE_BYTES="$(du -sk mobile-ios/Game | awk '{print $1}')"
+          APP_BYTES="$(du -sk "$APP/Game" | awk '{print $1}')"
+          echo "Source files: $SOURCE_FILES; app files: $APP_FILES"
+          echo "Source size: ${SOURCE_BYTES} KB; app size: ${APP_BYTES} KB"
+          test "$SOURCE_FILES" = "$APP_FILES"
+          test "$SOURCE_BYTES" = "$APP_BYTES"
+          cmp -s mobile-ios/Game/index.html "$APP/Game/index.html"
+
       - name: Package unsigned IPA
         run: |
           mkdir -p mobile-ios/package/Payload
           cp -R "mobile-ios/build/DerivedData/Build/Products/Release-iphoneos/Xo Beta.app" mobile-ios/package/Payload/
           cd mobile-ios/package
           zip -qr ../Xo-Beta-iPhone-unsigned.ipa Payload
+          cd ..
+          mkdir -p ipa-verification
+          unzip -q Xo-Beta-iPhone-unsigned.ipa -d ipa-verification
+          diff -qr Game "ipa-verification/Payload/Xo Beta.app/Game"
+          test -s "ipa-verification/Payload/Xo Beta.app/Game/index.html"
+          echo "Verified IPA contains the complete local game folder:"
+          du -sh "ipa-verification/Payload/Xo Beta.app/Game"
 
       - name: Upload iPhone IPA
         uses: actions/upload-artifact@v4
