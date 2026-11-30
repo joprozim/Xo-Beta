@@ -35,11 +35,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
 
       - name: Build the game for local app resources
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           XO_MOBILE_BUILD=1 npm run build
           test -s dist/index.html
           mkdir -p mobile-ios/Resources/Game
