@@ -1,18 +1,16 @@
 # Xo Beta for iPhone
 
-Native iOS wrapper for iPhone, including iPhone 8 Plus. The app now packages the built game locally instead of loading the game website.
+A lightweight native iOS wrapper that opens the published Xo Beta website in Apple's WKWebView. The app does not copy the game's large asset bundle into the IPA and does not inject virtual keyboard or mouse controls.
 
 ## Device target
-- iOS deployment target: 15.0.
-- Landscape full-screen layout.
-- WKWebView loads `Resources/Game/index.html` from the app bundle.
-- The complete Vite production output, including `public/assets`, is copied into `mobile-ios/Game` and embedded as a folder resource in the app bundle.
-- CI verifies the game folder exists inside the built `.app`, checks its file count and size against the source folder, then unpacks the IPA and compares the packaged game folder byte-for-byte before uploading.
-- Existing touch controls and virtual pointer-lock shim are retained.
-- Game startup does not require the published website or an internet connection. Online multiplayer/signaling still requires internet.
+- iOS deployment target: 15.0 (includes iPhone 8 Plus on iOS 16.7.16).
+- Landscape, full-screen WKWebView.
+- Loads the published HTTPS site: https://xo-beta.pages.dev/
+- Game files are downloaded by WebKit from the website; internet access is required.
+- Uses the normal iOS WebKit user agent and input capabilities. It does not spoof pointer lock or add touch controls.
 
 ## Build
-GitHub Actions installs Node.js 22, runs the production build with a relative asset base, copies `dist/` into `Resources/Game`, generates the Xcode project, and packages an unsigned IPA artifact. An unsigned IPA is not directly installable; iOS requires signing with an Apple development/distribution certificate and provisioning profile.
+GitHub Actions generates the Xcode project with XcodeGen, builds the iOS app, packages an unsigned IPA, and uploads it as an artifact. An unsigned IPA is not directly installable; iOS requires signing with an Apple development/distribution certificate and provisioning profile.
 
-## Validation notes
-The workflow verifies that the bundled entry point exists and compiles the iOS target. A real iPhone test is still required to validate WebKit file loading, WebGL2 rendering, startup, touch controls, audio, and offline gameplay.
+## Validation
+CI verifies that the iOS target compiles and that the IPA is packaged. A real iPhone test is still required to verify the published site's mobile-device behavior, WebGL/WebGPU renderer support, and gameplay startup. This wrapper change does not modify the website or the original game source.
