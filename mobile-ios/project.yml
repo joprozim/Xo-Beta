@@ -1,0 +1,25 @@
+name: XoBeta
+options:
+  bundleIdPrefix: com.joprozim
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  XoBeta:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.joprozim.xobeta
+        PRODUCT_NAME: "Xo Beta"
+        INFOPLIST_KEY_CFBundleDisplayName: "Xo Beta"
+        INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.games"
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: NO
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
