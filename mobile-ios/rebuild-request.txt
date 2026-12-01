@@ -1,1 +1,0 @@
-Rebuild iPhone IPA using the macos-14 runner configuration.

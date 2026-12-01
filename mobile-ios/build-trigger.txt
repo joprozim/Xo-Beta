@@ -1,1 +1,0 @@
-Trigger iOS IPA build for Xo Beta.
