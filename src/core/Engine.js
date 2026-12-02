@@ -1,5 +1,5 @@
 /**
- * Engine.js
+ * Engine.js - otimizado mobile
  */
 import * as THREE from 'three';
 import { GameConfig } from '../config/GameConfig.js';
@@ -14,18 +14,23 @@ class Engine {
     this.hemiLight = null;
     this.container = null;
     this.quality = 'medium';
+    this.isMobile = false;
   }
 
   init(canvas) {
     this.container = canvas.parentElement;
-    const isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    this.isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
     this.renderer = new THREE.WebGLRenderer({
-      canvas, antialias: !isMobile, powerPreference: 'high-performance', alpha: false
+      canvas,
+      antialias: !this.isMobile,
+      powerPreference: this.isMobile ? 'low-power' : 'high-performance',
+      alpha: false
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+    // Mobile: 1 pixel por CSS pixel (bem mais leve)
+    this.renderer.setPixelRatio(this.isMobile ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = !isMobile;
+    this.renderer.shadowMap.enabled = !this.isMobile;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
@@ -33,12 +38,13 @@ class Engine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x87CEEB);
-    this.scene.fog = new THREE.Fog(0x9BB5C4, 60, 380);
+    this.scene.fog = new THREE.Fog(0x9BB5C4, this.isMobile ? 35 : 80, this.isMobile ? 160 : 350);
 
     this.camera = new THREE.PerspectiveCamera(
       GameConfig.CAMERA_FOV_DEFAULT,
       window.innerWidth / window.innerHeight,
-      0.1, 800
+      0.5,
+      this.isMobile ? 280 : 700
     );
     this.camera.position.set(0, 50, 80);
 
@@ -48,38 +54,41 @@ class Engine {
   }
 
   _setupLights() {
-    this.hemiLight = new THREE.HemisphereLight(0x87CEEB, 0x556B2F, 0.75);
+    this.hemiLight = new THREE.HemisphereLight(0x87CEEB, 0x556B2F, 0.85);
     this.scene.add(this.hemiLight);
 
-    this.sun = new THREE.DirectionalLight(0xfff4e0, 1.4);
-    this.sun.position.set(120, 180, 80);
+    this.sun = new THREE.DirectionalLight(0xfff4e0, 1.2);
+    this.sun.position.set(80, 120, 60);
     this.sun.castShadow = this.renderer.shadowMap.enabled;
     if (this.sun.castShadow) {
       const sc = this.sun.shadow.camera;
-      sc.left = sc.bottom = -80; sc.right = sc.top = 80;
-      sc.near = 10; sc.far = 400;
-      this.sun.shadow.mapSize.set(1024, 1024);
+      sc.left = sc.bottom = -60; sc.right = sc.top = 60;
+      sc.near = 10; sc.far = 300;
+      this.sun.shadow.mapSize.set(512, 512);
       this.sun.shadow.bias = -0.0003;
     }
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
-    this.scene.add(new THREE.AmbientLight(0x404860, 0.35));
+    this.scene.add(new THREE.AmbientLight(0x405070, 0.4));
   }
 
   updateShadowFocus(targetPosition) {
     if (!this.sun || !this.renderer.shadowMap.enabled) return;
-    this.sun.position.copy(targetPosition).add(new THREE.Vector3(60, 100, 40));
+    this.sun.position.copy(targetPosition).add(new THREE.Vector3(50, 80, 30));
     this.sun.target.position.copy(targetPosition);
     this.sun.target.updateMatrixWorld();
   }
 
   setQuality(level) {
     this.quality = level;
-    const isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    const pr = level === 'high' ? Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2) :
-               level === 'medium' ? Math.min(window.devicePixelRatio, 1.25) : 1;
+    if (this.isMobile) {
+      this.renderer.setPixelRatio(1);
+      this.renderer.shadowMap.enabled = false;
+      return;
+    }
+    const pr = level === 'high' ? Math.min(window.devicePixelRatio, 2) : level === 'medium' ? 1.25 : 1;
     this.renderer.setPixelRatio(pr);
-    this.renderer.shadowMap.enabled = level !== 'low' && !isMobile;
+    this.renderer.shadowMap.enabled = level !== 'low';
   }
 
   _onResize() {
@@ -92,10 +101,6 @@ class Engine {
   render() { this.renderer.render(this.scene, this.camera); }
   get delta() { return Math.min(this.clock.getDelta(), 0.05); }
   get elapsed() { return this.clock.elapsedTime; }
-  dispose() {
-    window.removeEventListener('resize', this._onResize);
-    this.renderer.dispose();
-  }
 }
 
 export const engine = new Engine();
