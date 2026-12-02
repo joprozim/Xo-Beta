@@ -1,5 +1,5 @@
 /**
- * main.js - Free Fire Web 3D
+ * main.js - Free Fire Web 3D (3a pessoa + aviao + loot)
  */
 import * as THREE from 'three';
 import { engine } from './core/Engine.js';
@@ -14,6 +14,8 @@ import { ThirdPersonCamera } from './entities/ThirdPersonCamera.js';
 import { WeaponSystem } from './combat/WeaponSystem.js';
 import { spawnBots } from './entities/BotAI.js';
 import { mobileControls } from './ui/MobileControls.js';
+import { AirplaneSystem } from './world/AirplaneSystem.js';
+import { LootSystem } from './world/LootSystem.js';
 
 const canvas = document.getElementById('game-canvas');
 const menuScreen = document.getElementById('menu-screen');
@@ -33,7 +35,8 @@ const weapon2El = document.getElementById('weapon-2');
 const aliveCountEl = document.querySelector('#alive-count span');
 const killCountEl = document.querySelector('#kill-count span');
 
-let terrain, player, cameraCtrl, weapons, zone;
+let terrain, player, cameraCtrl, weapons, zone, airplane, loot;
+let nearestLoot = null;
 let bots = [];
 let isRunning = false, hitmarkerTimer = 0, kills = 0, matchTime = 0, zoneDamageAcc = 0;
 
@@ -84,24 +87,27 @@ function init() {
   weapons = new WeaponSystem(player, engine.scene, engine.camera);
   weapons.setTerrain(terrain.mesh);
   zone = new SafeZoneManager(engine.scene);
+  airplane = new AirplaneSystem(engine.scene);
+  loot = new LootSystem(engine.scene, terrain);
 
   const spawnH = terrain.getHeightAt(0, 0);
   player.position.set(0, spawnH + 1, 0);
   player.mesh.position.copy(player.position);
+  player.mesh.visible = true;
   engine.camera.position.set(4, spawnH + 3, 7);
   engine.camera.lookAt(0, spawnH + 1.4, 0);
 
   isRunning = true;
   animate();
-  console.log('%c[Free Fire Web 3D] OK', 'color:#ff9800;font-weight:bold');
 }
 
 function resetGame() {
   kills = 0; matchTime = 0;
   if (killCountEl) killCountEl.textContent = '0';
-  if (aliveCountEl) aliveCountEl.textContent = '20';
+  if (aliveCountEl) aliveCountEl.textContent = '13';
   bots.forEach(b => { if (b.mesh) engine.scene.remove(b.mesh); });
   bots = [];
+  loot?.clear();
   if (player) {
     const h = terrain.getHeightAt(0, 0);
     player.position.set(0, h + 1, 0);
@@ -109,6 +115,8 @@ function resetGame() {
     player.hp = GameConfig.PLAYER_MAX_HP;
     player.ep = GameConfig.PLAYER_MAX_EP;
     player.isAlive = true;
+    player.isFalling = false;
+    player.parachuteOpen = false;
     player.yaw = 0; player.pitch = 0;
     player.mesh.position.copy(player.position);
     player.mesh.visible = true;
@@ -120,15 +128,23 @@ function resetGame() {
 function startMatch() {
   menuScreen.classList.add('hidden');
   hud.classList.remove('hidden');
-  stateMachine.set(GameState.PLAYING);
   resetGame();
   weapons?.giveStarterLoadout();
+  loot.spawnAroundMap(70);
   bots = spawnBots(engine.scene, terrain, GameConfig.BOT_COUNT);
   weapons.setTargets(bots);
-  zone.start();
-  player.yaw = 0;
-  player.pitch = 0;
+
+  stateMachine.set(GameState.AIRPLANE);
+  airplane.start();
+  const dropPos = airplane.getDropPosition();
+  player.position.copy(dropPos);
+  player.mesh.position.copy(dropPos);
+  player.mesh.visible = true;
   cameraCtrl.snap();
+
+  const dropPrompt = document.getElementById('drop-prompt');
+  if (dropPrompt) dropPrompt.classList.remove('hidden');
+
   if (!mobileControls.enabled) inputManager.requestLock();
   updateHudStats({ hp: player.hp, ep: player.ep });
   updateWeaponHud();
@@ -150,7 +166,7 @@ function onStateChanged({ to, data }) {
     const posEl = document.getElementById('final-position');
     const killsEl = document.getElementById('final-kills');
     const timeEl = document.getElementById('final-time');
-    if (posEl) posEl.textContent = '#' + (data?.position ?? '?') + ' / 20';
+    if (posEl) posEl.textContent = '#' + (data?.position ?? '?') + ' / 13';
     if (killsEl) killsEl.textContent = String(data?.kills ?? 0);
     if (timeEl) {
       const t = Math.floor(data?.time || 0);
@@ -235,12 +251,55 @@ function animate() {
   if (!isRunning) return;
   requestAnimationFrame(animate);
   const delta = engine.delta;
+
+  if (stateMachine.is(GameState.AIRPLANE)) {
+    applyMobileInput();
+    const wantDrop = inputManager.keys['Space'] || inputManager.keys['KeyF'] || mobileControls.jump;
+    const didDrop = airplane.update(delta, wantDrop);
+    player.position.copy(airplane.getDropPosition());
+    player.yaw = airplane.getYaw();
+    player.mesh.position.copy(player.position);
+    player.mesh.rotation.y = player.yaw;
+    player.mesh.visible = true;
+    engine.camera.position.set(
+      player.position.x + Math.sin(player.yaw) * 10,
+      player.position.y + 5,
+      player.position.z + Math.cos(player.yaw) * 10
+    );
+    engine.camera.lookAt(player.position.x, player.position.y, player.position.z);
+    if (didDrop) {
+      const dropPrompt = document.getElementById('drop-prompt');
+      if (dropPrompt) dropPrompt.classList.add('hidden');
+      player.startFreefall(airplane.getDropPosition(), airplane.getYaw());
+      stateMachine.set(GameState.DROP);
+    }
+  }
+
+  if (stateMachine.is(GameState.DROP)) {
+    applyMobileInput();
+    player.update(delta);
+    player.mesh.visible = true;
+    cameraCtrl.update(delta);
+    if (!player.isFalling) {
+      stateMachine.set(GameState.PLAYING);
+      zone.start();
+    }
+  }
+
   if (stateMachine.is(GameState.PLAYING)) {
     matchTime += delta;
     applyMobileInput();
     if (player?.isAlive) {
       player.update(delta);
+      player.mesh.visible = true;
       weapons?.update(delta);
+      nearestLoot = loot.update(delta, player.position);
+      const wantPick = inputManager.keys['KeyE'] || inputManager.keys['KeyF'] || mobileControls.jump;
+      if (nearestLoot && (wantPick || player.position.distanceTo(nearestLoot.mesh.position) < 1.6)) {
+        loot.tryPickup(nearestLoot, weapons, player);
+        nearestLoot = null;
+        updateWeaponHud();
+      }
       const zoneInfo = zone.update(delta, player.position);
       if (!zoneInfo.inZone && zoneInfo.damage > 0) {
         zoneDamageAcc += zoneInfo.damage * delta;
@@ -266,16 +325,20 @@ function animate() {
       engine.updateShadowFocus(player.position);
     }
   }
+
   if (hitmarkerTimer > 0) {
     hitmarkerTimer -= delta;
     if (hitmarkerTimer <= 0) hitmarkerEl?.classList.add('hidden');
   }
+
   if (stateMachine.is(GameState.MENU) && player) {
     const t = engine.elapsed * 0.25;
     const h = terrain.getHeightAt(0, 0);
-    engine.camera.position.set(Math.cos(t) * 6, h + 2.8, Math.sin(t) * 6);
+    engine.camera.position.set(Math.cos(t) * 8, h + 3.2, Math.sin(t) * 8);
     engine.camera.lookAt(0, h + 1.3, 0);
+    player.mesh.visible = true;
   }
+
   engine.render();
   inputManager.endFrame();
 }
