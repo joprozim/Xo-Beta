@@ -1,8 +1,6 @@
 /**
- * MobileControls.js
- * Botões e joystick virtual para celular / touch
+ * MobileControls.js - Joystick + botões touch
  */
-
 import { eventBus } from '../core/EventBus.js';
 
 export class MobileControls {
@@ -23,8 +21,7 @@ export class MobileControls {
 
   _checkMobile() {
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    const isSmall = window.innerWidth < 900;
-    this.enabled = isTouch || isSmall;
+    this.enabled = isTouch;
     if (this.container) this.container.style.display = this.enabled ? 'block' : 'none';
     eventBus.emit('MOBILE_CONTROLS', this.enabled);
   }
@@ -33,18 +30,15 @@ export class MobileControls {
     const el = document.createElement('div');
     el.id = 'mobile-controls';
     el.innerHTML = `
-      <div id="joy-zone">
-        <div id="joy-base"><div id="joy-stick"></div></div>
-      </div>
+      <div id="joy-zone"><div id="joy-base"><div id="joy-stick"></div></div></div>
       <div id="btn-zone">
-        <button class="m-btn" id="m-aim" data-btn="aim">MIRAR</button>
-        <button class="m-btn fire" id="m-fire" data-btn="fire">TIRO</button>
-        <button class="m-btn" id="m-jump" data-btn="jump">PULAR</button>
-        <button class="m-btn" id="m-crouch" data-btn="crouch">AGACHAR</button>
-        <button class="m-btn small" id="m-reload" data-btn="reload">R</button>
-        <button class="m-btn small" id="m-sprint" data-btn="sprint">CORRER</button>
-      </div>
-    `;
+        <button class="m-btn" id="m-aim">MIRAR</button>
+        <button class="m-btn fire" id="m-fire">TIRO</button>
+        <button class="m-btn" id="m-jump">PULAR</button>
+        <button class="m-btn" id="m-crouch">AGACHAR</button>
+        <button class="m-btn small" id="m-reload">R</button>
+        <button class="m-btn small" id="m-sprint">CORRER</button>
+      </div>`;
     document.getElementById('game-container').appendChild(el);
     this.container = el;
     this._bindJoystick();
@@ -57,33 +51,32 @@ export class MobileControls {
     const style = document.createElement('style');
     style.id = 'mobile-controls-css';
     style.textContent = `
-      #mobile-controls { position:absolute; inset:0; pointer-events:none; z-index:40; display:none; }
-      #joy-zone { position:absolute; left:0; bottom:0; width:45%; height:45%; pointer-events:auto; touch-action:none; }
+      #mobile-controls { position:absolute; inset:0; pointer-events:none; z-index:50; display:none; }
+      #joy-zone { position:absolute; left:0; bottom:0; width:45%; height:50%; pointer-events:auto; touch-action:none; }
       #joy-base {
-        position:absolute; left:28px; bottom:28px; width:110px; height:110px; border-radius:50%;
-        background:rgba(255,255,255,0.12); border:2px solid rgba(255,255,255,0.25);
+        position:absolute; left:24px; bottom:24px; width:120px; height:120px; border-radius:50%;
+        background:rgba(255,255,255,0.15); border:2px solid rgba(255,255,255,0.3);
         display:flex; align-items:center; justify-content:center;
       }
       #joy-stick {
-        width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,0.45);
-        border:2px solid rgba(255,255,255,0.6); transform:translate(0,0);
+        width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,0.5);
+        border:2px solid rgba(255,255,255,0.7);
       }
-      #joy-stick.active { background:rgba(255,152,0,0.7); }
+      #joy-stick.active { background:rgba(255,152,0,0.75); }
       #btn-zone {
-        position:absolute; right:12px; bottom:20px; display:flex; flex-wrap:wrap; gap:10px;
-        width:170px; justify-content:flex-end; pointer-events:auto; touch-action:none;
+        position:absolute; right:10px; bottom:16px; display:flex; flex-wrap:wrap; gap:10px;
+        width:180px; justify-content:flex-end; pointer-events:auto; touch-action:none;
       }
       .m-btn {
-        width:64px; height:64px; border-radius:50%; border:2px solid rgba(255,255,255,0.35);
-        background:rgba(0,0,0,0.45); color:#fff; font-size:11px; font-weight:700;
+        width:66px; height:66px; border-radius:50%; border:2px solid rgba(255,255,255,0.4);
+        background:rgba(0,0,0,0.5); color:#fff; font-size:11px; font-weight:700;
         pointer-events:auto; user-select:none; display:flex; align-items:center; justify-content:center;
         text-align:center; line-height:1.1; padding:4px;
       }
-      .m-btn.fire { width:76px; height:76px; background:rgba(255,60,40,0.55); border-color:rgba(255,100,80,0.7); font-size:13px; }
-      .m-btn.small { width:48px; height:48px; font-size:12px; }
-      .m-btn:active, .m-btn.pressed { background:rgba(255,152,0,0.65); transform:scale(0.94); }
-      .m-btn.fire:active, .m-btn.fire.pressed { background:rgba(255,40,20,0.8); }
-      @media (min-width:900px) { #mobile-controls { display:none !important; } }
+      .m-btn.fire { width:80px; height:80px; background:rgba(255,50,30,0.6); border-color:rgba(255,120,100,0.8); font-size:14px; }
+      .m-btn.small { width:50px; height:50px; font-size:12px; }
+      .m-btn:active, .m-btn.pressed { background:rgba(255,152,0,0.7); transform:scale(0.93); }
+      .m-btn.fire:active, .m-btn.fire.pressed { background:rgba(255,30,15,0.85); }
     `;
     document.head.appendChild(style);
   }
@@ -92,7 +85,6 @@ export class MobileControls {
     const zone = document.getElementById('joy-zone');
     const stick = document.getElementById('joy-stick');
     const base = document.getElementById('joy-base');
-
     const start = (x, y) => {
       this.joy.active = true;
       const rect = base.getBoundingClientRect();
@@ -103,24 +95,17 @@ export class MobileControls {
     };
     const move = (x, y) => {
       if (!this.joy.active) return;
-      let dx = x - this.joy.originX;
-      let dy = y - this.joy.originY;
+      let dx = x - this.joy.originX, dy = y - this.joy.originY;
       const len = Math.sqrt(dx * dx + dy * dy);
-      if (len > this.joy.maxRadius) {
-        dx = (dx / len) * this.joy.maxRadius;
-        dy = (dy / len) * this.joy.maxRadius;
-      }
+      if (len > this.joy.maxRadius) { dx = (dx / len) * this.joy.maxRadius; dy = (dy / len) * this.joy.maxRadius; }
       this.joy.dx = dx / this.joy.maxRadius;
       this.joy.dy = dy / this.joy.maxRadius;
       stick.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
     };
     const end = () => {
-      this.joy.active = false;
-      this.joy.dx = 0; this.joy.dy = 0;
-      stick.style.transform = 'translate(0,0)';
-      stick.classList.remove('active');
+      this.joy.active = false; this.joy.dx = 0; this.joy.dy = 0;
+      stick.style.transform = 'translate(0,0)'; stick.classList.remove('active');
     };
-
     zone.addEventListener('touchstart', (e) => { e.preventDefault(); const t = e.changedTouches[0]; start(t.clientX, t.clientY); }, { passive: false });
     zone.addEventListener('touchmove', (e) => { e.preventDefault(); const t = e.changedTouches[0]; move(t.clientX, t.clientY); }, { passive: false });
     zone.addEventListener('touchend', (e) => { e.preventDefault(); end(); }, { passive: false });
@@ -133,18 +118,13 @@ export class MobileControls {
       const btn = document.getElementById(id);
       if (!btn) return;
       const down = (e) => {
-        e.preventDefault();
-        this.buttons[key] = true;
-        btn.classList.add('pressed');
+        e.preventDefault(); this.buttons[key] = true; btn.classList.add('pressed');
         if (key === 'reload') eventBus.emit('KEY_DOWN', 'KeyR');
       };
       const up = (e) => { e.preventDefault(); this.buttons[key] = false; btn.classList.remove('pressed'); };
       btn.addEventListener('touchstart', down, { passive: false });
       btn.addEventListener('touchend', up, { passive: false });
       btn.addEventListener('touchcancel', up);
-      btn.addEventListener('mousedown', down);
-      btn.addEventListener('mouseup', up);
-      btn.addEventListener('mouseleave', up);
     });
   }
 
@@ -155,11 +135,6 @@ export class MobileControls {
   get jump() { return this.buttons.jump; }
   get crouch() { return this.buttons.crouch; }
   get sprint() { return this.buttons.sprint; }
-
-  dispose() {
-    window.removeEventListener('resize', this._onResize);
-    if (this.container) this.container.remove();
-  }
 }
 
 export const mobileControls = new MobileControls();
