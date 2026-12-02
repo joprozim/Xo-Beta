@@ -2,7 +2,7 @@
  * main.js
  * Ponto de entrada, inicialização e loop principal
  * Free Fire Web 3D - Battle Royale
- * Parte 2: Terrain + Player + Camera integrados
+ * Parte 3: WeaponSystem + tiro integrado
  */
 
 import * as THREE from 'three';
@@ -14,6 +14,7 @@ import { GameConfig } from './config/GameConfig.js';
 import { TerrainGenerator } from './world/TerrainGenerator.js';
 import { PlayerController } from './entities/PlayerController.js';
 import { ThirdPersonCamera } from './entities/ThirdPersonCamera.js';
+import { WeaponSystem } from './combat/WeaponSystem.js';
 
 const canvas = document.getElementById('game-canvas');
 const menuScreen = document.getElementById('menu-screen');
@@ -27,11 +28,16 @@ const qualitySelect = document.getElementById('quality');
 const hpBar = document.getElementById('hp-bar');
 const epBar = document.getElementById('ep-bar');
 const hpText = document.getElementById('hp-text');
+const hitmarkerEl = document.getElementById('hitmarker');
+const weapon1El = document.getElementById('weapon-1');
+const weapon2El = document.getElementById('weapon-2');
 
 let terrain = null;
 let player = null;
 let cameraCtrl = null;
+let weapons = null;
 let isRunning = false;
+let hitmarkerTimer = 0;
 
 function init() {
   engine.init(canvas);
@@ -61,6 +67,14 @@ function init() {
   eventBus.on('PLAYER_DIED', () => {
     stateMachine.set(GameState.GAMEOVER, { won: false });
   });
+  eventBus.on('WEAPON_CHANGED', updateWeaponHud);
+  eventBus.on('HITMARKER', showHitmarker);
+  eventBus.on('ADS_CHANGED', ({ active, sniper }) => {
+    if (cameraCtrl) cameraCtrl.setAds(active, sniper);
+  });
+  eventBus.on('WEAPON_FIRED', () => {
+    if (cameraCtrl) cameraCtrl.addShake(0.045);
+  });
 
   terrain = new TerrainGenerator(engine.scene);
   terrain.generate();
@@ -69,6 +83,9 @@ function init() {
 
   cameraCtrl = new ThirdPersonCamera(engine.camera, player, terrain);
   cameraCtrl.setCollisionMeshes([terrain.mesh]);
+
+  weapons = new WeaponSystem(player, engine.scene, engine.camera);
+  weapons.setTerrain(terrain.mesh);
 
   const spawnH = terrain.getHeightAt(0, 0);
   player.position.set(0, spawnH + 1, 0);
@@ -80,8 +97,9 @@ function init() {
   isRunning = true;
   animate();
 
-  console.log('%c[Free Fire Web 3D] Parte 2 carregada!', 'color: #ff9800; font-weight: bold;');
-  console.log('Terrain + PlayerController + ThirdPersonCamera ativos.');
+  console.log('%c[Free Fire Web 3D] Parte 3 carregada!', 'color: #ff9800; font-weight: bold;');
+  console.log('Terrain + Player + Camera + WeaponSystem ativos.');
+  console.log('Controles: WASD mover | Mouse olhar/atirar | 1/2/3 armas | R recarregar | Botão direito mirar');
 }
 
 function resetGame() {
@@ -99,6 +117,7 @@ function resetGame() {
     player.mesh.position.copy(player.position);
     updateHudStats({ hp: player.hp, ep: player.ep });
   }
+  if (weapons) weapons.giveStarterLoadout();
 }
 
 function startMatch() {
@@ -106,10 +125,18 @@ function startMatch() {
   hud.classList.remove('hidden');
   stateMachine.set(GameState.AIRPLANE);
 
+  if (weapons) weapons.giveStarterLoadout();
+
   setTimeout(() => {
     stateMachine.set(GameState.PLAYING);
     inputManager.requestLock();
     updateHudStats({ hp: player.hp, ep: player.ep });
+    updateWeaponHud({
+      slot: weapons.activeSlot,
+      weapon: weapons.weapon,
+      ammoInMag: weapons.current.ammoInMag,
+      reserve: weapons.current.reserveAmmo
+    });
   }, 400);
 }
 
@@ -118,7 +145,6 @@ function onStateChanged({ to, data }) {
     hud.classList.add('hidden');
     gameoverScreen.classList.remove('hidden');
     inputManager.exitLock();
-
     const title = document.getElementById('result-title');
     if (data?.won) {
       title.textContent = 'BOOYAH!';
@@ -142,6 +168,38 @@ function updateHudStats({ hp, ep }) {
   }
 }
 
+function updateWeaponHud({ slot, weapon, ammoInMag, reserve }) {
+  if (!weapon || !weapons) return;
+
+  const slot0 = weapons.slots[0];
+  const slot1 = weapons.slots[1];
+
+  if (weapon1El) {
+    const w0 = slot0.weapon;
+    weapon1El.querySelector('.weapon-name').textContent = w0 ? w0.name : '—';
+    weapon1El.querySelector('.ammo').textContent = w0
+      ? (w0.magSize === Infinity ? '∞' : `${slot0.ammoInMag}/${slot0.reserveAmmo}`)
+      : '—';
+    weapon1El.classList.toggle('active', weapons.activeSlot === 0);
+  }
+
+  if (weapon2El) {
+    const w1 = slot1.weapon;
+    weapon2El.querySelector('.weapon-name').textContent = w1 ? w1.name : '—';
+    weapon2El.querySelector('.ammo').textContent = w1
+      ? (w1.magSize === Infinity ? '∞' : `${slot1.ammoInMag}/${slot1.reserveAmmo}`)
+      : '—';
+    weapon2El.classList.toggle('active', weapons.activeSlot === 1);
+  }
+}
+
+function showHitmarker({ headshot }) {
+  if (!hitmarkerEl) return;
+  hitmarkerEl.classList.remove('hidden');
+  hitmarkerEl.classList.toggle('headshot', !!headshot);
+  hitmarkerTimer = 0.18;
+}
+
 function animate() {
   if (!isRunning) return;
   requestAnimationFrame(animate);
@@ -151,19 +209,23 @@ function animate() {
   if (stateMachine.is(GameState.PLAYING) || stateMachine.is(GameState.DROP) || stateMachine.is(GameState.AIRPLANE)) {
     if (player && player.isAlive) {
       player.update(delta);
+      if (weapons) weapons.update(delta);
       cameraCtrl.update(delta);
       engine.updateShadowFocus(player.position);
+    }
+  }
+
+  if (hitmarkerTimer > 0) {
+    hitmarkerTimer -= delta;
+    if (hitmarkerTimer <= 0 && hitmarkerEl) {
+      hitmarkerEl.classList.add('hidden');
     }
   }
 
   if (stateMachine.is(GameState.MENU) && player) {
     const t = engine.elapsed * 0.25;
     const h = terrain.getHeightAt(0, 0);
-    engine.camera.position.set(
-      Math.cos(t) * 6,
-      h + 2.8,
-      Math.sin(t) * 6
-    );
+    engine.camera.position.set(Math.cos(t) * 6, h + 2.8, Math.sin(t) * 6);
     engine.camera.lookAt(0, h + 1.3, 0);
   }
 
