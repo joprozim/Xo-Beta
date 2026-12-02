@@ -1,8 +1,6 @@
 /**
- * BotAI.js
- * Bots simples com FSM: roam, engage, heal, flee zone
+ * BotAI.js - Bots balanceados (não matam no spawn)
  */
-
 import * as THREE from 'three';
 import { GameConfig } from '../config/GameConfig.js';
 import { CharacterMeshBuilder } from './CharacterMeshBuilder.js';
@@ -35,6 +33,7 @@ export class BotAI {
     this.target = null;
     this.stateTimer = 0;
     this.fireCooldown = 0;
+    this.graceTime = GameConfig.BOT_GRACE_TIME || 25;
     this.weapon = WeaponsConfig.M4A1;
     this.mesh.position.copy(this.position);
   }
@@ -47,7 +46,10 @@ export class BotAI {
       this.mesh.visible = false;
       eventBus.emit('BOT_KILLED', { name: this.name, bot: this });
     }
-    if (this.state !== 'ENGAGING') { this.state = 'ENGAGING'; this.stateTimer = 4; }
+    if (this.state !== 'ENGAGING' && this.graceTime <= 0) {
+      this.state = 'ENGAGING';
+      this.stateTimer = 4;
+    }
     return amount;
   }
 
@@ -55,6 +57,7 @@ export class BotAI {
     if (!this.isAlive) return;
     this.fireCooldown = Math.max(0, this.fireCooldown - delta);
     this.stateTimer -= delta;
+    if (this.graceTime > 0) this.graceTime -= delta;
 
     if (zoneInfo && zoneInfo.damage > 0) {
       const dx = zoneInfo.center.x - this.position.x;
@@ -63,7 +66,7 @@ export class BotAI {
       if (dist > zoneInfo.radius - 3) this.state = 'FLEE_ZONE';
     }
 
-    if (player && player.isAlive && this.state !== 'FLEE_ZONE') {
+    if (player && player.isAlive && this.state !== 'FLEE_ZONE' && this.graceTime <= 0) {
       const dist = player.position.distanceTo(this.position);
       if (dist < GameConfig.BOT_DETECTION_RANGE) {
         this.state = 'ENGAGING';
@@ -134,15 +137,22 @@ export class BotAI {
       this.velocity.x = right.x * strafe * 1.2;
       this.velocity.z = right.z * strafe * 1.2;
     }
-    if (this.fireCooldown <= 0 && dist < 70) {
-      this.fireCooldown = 60 / (this.weapon.rpm * 0.45);
-      const accuracy = 0.22 + (1 - Math.min(dist / 70, 1)) * 0.35;
+
+    if (this.graceTime > 0) {
+      // proteção inicial
+    } else if (this.fireCooldown <= 0 && dist < 55) {
+      const rate = (this.weapon.rpm || 400) * (GameConfig.BOT_FIRE_RATE_MULT || 0.25);
+      this.fireCooldown = 60 / Math.max(40, rate);
+      const base = GameConfig.BOT_ACCURACY_BASE || 0.08;
+      const accuracy = base + (1 - Math.min(dist / 55, 1)) * 0.12;
       if (Math.random() < accuracy) {
-        const isHeadshot = Math.random() < 0.12;
-        const dmg = this.weapon.damage * (isHeadshot ? this.weapon.headshotMult : 1);
-        player.takeDamage(dmg * 0.85, isHeadshot);
+        const isHeadshot = Math.random() < 0.06;
+        const mult = GameConfig.BOT_DAMAGE_MULT || 0.35;
+        const dmg = this.weapon.damage * (isHeadshot ? 1.4 : 1) * mult;
+        player.takeDamage(dmg, isHeadshot);
       }
     }
+
     if (this.stateTimer <= 0 && dist > GameConfig.BOT_DETECTION_RANGE) {
       this.state = 'ROAMING';
     }
@@ -173,7 +183,7 @@ export function spawnBots(scene, terrain, count = GameConfig.BOT_COUNT) {
   for (let i = 0; i < count; i++) {
     const bot = new BotAI(scene, terrain, i);
     const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
-    const dist = 40 + Math.random() * 120;
+    const dist = 90 + Math.random() * 160;
     const x = Math.cos(angle) * dist;
     const z = Math.sin(angle) * dist;
     const h = terrain.getHeightAt(x, z);
