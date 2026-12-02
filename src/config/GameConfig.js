@@ -4,13 +4,11 @@
  */
 
 export const GameConfig = {
-  // Mundo
   MAP_SIZE: 600,
   TERRAIN_SEGMENTS: 150,
   OCEAN_LEVEL: 0,
   GRAVITY: -28,
 
-  // Player
   PLAYER_HEIGHT_STAND: 1.8,
   PLAYER_HEIGHT_CROUCH: 1.1,
   PLAYER_HEIGHT_PRONE: 0.45,
@@ -23,21 +21,18 @@ export const GameConfig = {
   PLAYER_MAX_EP: 200,
   EP_TO_HP_RATE: 2,
 
-  // Câmera
   CAMERA_FOV_DEFAULT: 70,
   CAMERA_FOV_ADS: 45,
   CAMERA_FOV_SNIPER: 20,
   CAMERA_OFFSET: { x: 0.65, y: 1.65, z: -3.2 },
   CAMERA_SENSITIVITY_BASE: 0.0022,
 
-  // Avião / Drop
   AIRPLANE_ALTITUDE: 180,
   AIRPLANE_SPEED: 45,
   FREEFALL_MAX_SPEED: 45,
   PARACHUTE_SPEED: 8,
   PARACHUTE_OPEN_HEIGHT: 35,
 
-  // Safe Zone (4 estágios)
   ZONE_STAGES: [
     { wait: 45, shrink: 30, damage: 2 },
     { wait: 35, shrink: 25, damage: 5 },
@@ -46,23 +41,24 @@ export const GameConfig = {
   ],
   FINAL_ZONE_RADIUS: 5,
 
-  // Bots
-  BOT_COUNT: 19,
-  BOT_DETECTION_RANGE: 75,
+  // Bots balanceados
+  BOT_COUNT: 12,
+  BOT_DETECTION_RANGE: 42,
   BOT_LOOT_RANGE: 40,
+  BOT_GRACE_TIME: 25,
+  BOT_DAMAGE_MULT: 0.35,
+  BOT_ACCURACY_BASE: 0.08,
+  BOT_FIRE_RATE_MULT: 0.25,
 
-  // Gloo Wall
   GLOO_HP: 450,
   GLOO_WIDTH: 3.5,
   GLOO_HEIGHT: 2.2,
   GLOO_DISTANCE: 2.8,
 
-  // Performance
   SHADOW_MAP_SIZE: 2048,
   MAX_PARTICLES: 200,
   OBJECT_POOL_SIZE: 100,
 
-  // Cores
   COLORS: {
     SKY: 0x87CEEB,
     GROUND: 0x556B2F,
