@@ -2,6 +2,7 @@
  * main.js
  * Ponto de entrada, inicialização e loop principal
  * Free Fire Web 3D - Battle Royale
+ * Parte 2: Terrain + Player + Camera integrados
  */
 
 import * as THREE from 'three';
@@ -10,6 +11,9 @@ import { inputManager } from './core/InputManager.js';
 import { stateMachine, GameState } from './core/StateMachine.js';
 import { eventBus } from './core/EventBus.js';
 import { GameConfig } from './config/GameConfig.js';
+import { TerrainGenerator } from './world/TerrainGenerator.js';
+import { PlayerController } from './entities/PlayerController.js';
+import { ThirdPersonCamera } from './entities/ThirdPersonCamera.js';
 
 const canvas = document.getElementById('game-canvas');
 const menuScreen = document.getElementById('menu-screen');
@@ -20,7 +24,13 @@ const playAgainBtn = document.getElementById('play-again-btn');
 const sensitivitySlider = document.getElementById('sensitivity');
 const sensValue = document.getElementById('sens-value');
 const qualitySelect = document.getElementById('quality');
+const hpBar = document.getElementById('hp-bar');
+const epBar = document.getElementById('ep-bar');
+const hpText = document.getElementById('hp-text');
 
+let terrain = null;
+let player = null;
+let cameraCtrl = null;
 let isRunning = false;
 
 function init() {
@@ -43,99 +53,51 @@ function init() {
     gameoverScreen.classList.add('hidden');
     menuScreen.classList.remove('hidden');
     stateMachine.set(GameState.MENU);
+    resetGame();
   });
 
   eventBus.on('STATE_CHANGED', onStateChanged);
+  eventBus.on('PLAYER_STATS_CHANGED', updateHudStats);
+  eventBus.on('PLAYER_DIED', () => {
+    stateMachine.set(GameState.GAMEOVER, { won: false });
+  });
 
-  createPlaceholderWorld();
+  terrain = new TerrainGenerator(engine.scene);
+  terrain.generate();
+
+  player = new PlayerController(engine.scene, terrain);
+
+  cameraCtrl = new ThirdPersonCamera(engine.camera, player, terrain);
+  cameraCtrl.setCollisionMeshes([terrain.mesh]);
+
+  const spawnH = terrain.getHeightAt(0, 0);
+  player.position.set(0, spawnH + 1, 0);
+  player.mesh.position.copy(player.position);
+
+  engine.camera.position.set(4, spawnH + 3, 7);
+  engine.camera.lookAt(player.position.x, spawnH + 1.4, player.position.z);
 
   isRunning = true;
   animate();
 
-  console.log('%c[Free Fire Web 3D] Inicializado com sucesso!', 'color: #ff9800; font-weight: bold;');
-  console.log('Estrutura base pronta. Próximos módulos: Terrain, Player, Camera, Weapons...');
+  console.log('%c[Free Fire Web 3D] Parte 2 carregada!', 'color: #ff9800; font-weight: bold;');
+  console.log('Terrain + PlayerController + ThirdPersonCamera ativos.');
 }
 
-function createPlaceholderWorld() {
-  const groundGeo = new THREE.PlaneGeometry(GameConfig.MAP_SIZE, GameConfig.MAP_SIZE, 64, 64);
-  const groundMat = new THREE.MeshStandardMaterial({
-    color: 0x4a7c3f,
-    roughness: 0.9,
-    metalness: 0.05
-  });
-
-  const pos = groundGeo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getY(i);
-    const h = Math.sin(x * 0.02) * Math.cos(z * 0.02) * 4 +
-              Math.sin(x * 0.05) * 2;
-    pos.setZ(i, h);
-  }
-  groundGeo.computeVertexNormals();
-
-  const ground = new THREE.Mesh(groundGeo, groundMat);
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  engine.scene.add(ground);
-
-  const grid = new THREE.GridHelper(GameConfig.MAP_SIZE, 60, 0x335533, 0x224422);
-  grid.position.y = 0.1;
-  engine.scene.add(grid);
-
-  const body = new THREE.Group();
-  const torsoMat = new THREE.MeshStandardMaterial({ color: 0x3366aa, roughness: 0.7, metalness: 0.1 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0b090, roughness: 0.8 });
-
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.7, 0.25), torsoMat);
-  torso.position.y = 1.15;
-  torso.castShadow = true;
-  body.add(torso);
-
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), skinMat);
-  head.position.y = 1.7;
-  head.castShadow = true;
-  body.add(head);
-
-  const armGeo = new THREE.BoxGeometry(0.12, 0.55, 0.12);
-  const leftArm = new THREE.Mesh(armGeo, torsoMat);
-  leftArm.position.set(-0.32, 1.15, 0);
-  leftArm.castShadow = true;
-  body.add(leftArm);
-
-  const rightArm = new THREE.Mesh(armGeo, torsoMat);
-  rightArm.position.set(0.32, 1.15, 0);
-  rightArm.castShadow = true;
-  body.add(rightArm);
-
-  const legGeo = new THREE.BoxGeometry(0.16, 0.7, 0.16);
-  const leftLeg = new THREE.Mesh(legGeo, new THREE.MeshStandardMaterial({ color: 0x222233 }));
-  leftLeg.position.set(-0.12, 0.4, 0);
-  leftLeg.castShadow = true;
-  body.add(leftLeg);
-
-  const rightLeg = new THREE.Mesh(legGeo, new THREE.MeshStandardMaterial({ color: 0x222233 }));
-  rightLeg.position.set(0.12, 0.4, 0);
-  rightLeg.castShadow = true;
-  body.add(rightLeg);
-
-  body.position.set(0, 0, 0);
-  engine.scene.add(body);
-
-  engine.camera.position.set(3, 2.5, 5);
-  engine.camera.lookAt(0, 1.2, 0);
-
-  for (let i = 0; i < 12; i++) {
-    const box = new THREE.Mesh(
-      new THREE.BoxGeometry(0.6, 0.4, 0.4),
-      new THREE.MeshStandardMaterial({ color: 0x8b6914, roughness: 0.6 })
-    );
-    const angle = (i / 12) * Math.PI * 2;
-    const dist = 8 + Math.random() * 15;
-    box.position.set(Math.cos(angle) * dist, 0.2, Math.sin(angle) * dist);
-    box.castShadow = true;
-    box.receiveShadow = true;
-    engine.scene.add(box);
+function resetGame() {
+  if (player) {
+    const h = terrain.getHeightAt(0, 0);
+    player.position.set(0, h + 1, 0);
+    player.velocity.set(0, 0, 0);
+    player.hp = GameConfig.PLAYER_MAX_HP;
+    player.ep = GameConfig.PLAYER_MAX_EP;
+    player.isAlive = true;
+    player.isFalling = false;
+    player.parachuteOpen = false;
+    player.yaw = 0;
+    player.pitch = 0;
+    player.mesh.position.copy(player.position);
+    updateHudStats({ hp: player.hp, ep: player.ep });
   }
 }
 
@@ -147,17 +109,18 @@ function startMatch() {
   setTimeout(() => {
     stateMachine.set(GameState.PLAYING);
     inputManager.requestLock();
-  }, 500);
+    updateHudStats({ hp: player.hp, ep: player.ep });
+  }, 400);
 }
 
-function onStateChanged({ from, to, data }) {
+function onStateChanged({ to, data }) {
   if (to === GameState.GAMEOVER) {
     hud.classList.add('hidden');
     gameoverScreen.classList.remove('hidden');
     inputManager.exitLock();
 
     const title = document.getElementById('result-title');
-    if (data.won) {
+    if (data?.won) {
       title.textContent = 'BOOYAH!';
       title.classList.add('win');
     } else {
@@ -167,18 +130,41 @@ function onStateChanged({ from, to, data }) {
   }
 }
 
+function updateHudStats({ hp, ep }) {
+  if (hp !== undefined) {
+    const pct = (hp / GameConfig.PLAYER_MAX_HP) * 100;
+    hpBar.style.width = pct + '%';
+    hpText.textContent = `${Math.ceil(hp)}/${GameConfig.PLAYER_MAX_HP}`;
+  }
+  if (ep !== undefined) {
+    const pct = (ep / GameConfig.PLAYER_MAX_EP) * 100;
+    epBar.style.width = pct + '%';
+  }
+}
+
 function animate() {
   if (!isRunning) return;
   requestAnimationFrame(animate);
 
   const delta = engine.delta;
 
-  if (stateMachine.is(GameState.PLAYING) || stateMachine.is(GameState.DROP)) {
-    if (inputManager.pointerLocked) {
-      engine.camera.rotation.y -= inputManager.mouse.dx * 0.002;
-      engine.camera.rotation.x -= inputManager.mouse.dy * 0.002;
-      engine.camera.rotation.x = Math.max(-1.2, Math.min(1.2, engine.camera.rotation.x));
+  if (stateMachine.is(GameState.PLAYING) || stateMachine.is(GameState.DROP) || stateMachine.is(GameState.AIRPLANE)) {
+    if (player && player.isAlive) {
+      player.update(delta);
+      cameraCtrl.update(delta);
+      engine.updateShadowFocus(player.position);
     }
+  }
+
+  if (stateMachine.is(GameState.MENU) && player) {
+    const t = engine.elapsed * 0.25;
+    const h = terrain.getHeightAt(0, 0);
+    engine.camera.position.set(
+      Math.cos(t) * 6,
+      h + 2.8,
+      Math.sin(t) * 6
+    );
+    engine.camera.lookAt(0, h + 1.3, 0);
   }
 
   engine.render();
