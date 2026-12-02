@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Free Fire Web 3D - Battle Royale</title>
+  <link rel="stylesheet" href="/styles/main.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <div id="hud" class="hidden">
+      <div id="minimap-container">
+        <canvas id="minimap" width="160" height="160"></canvas>
+      </div>
+
+      <div id="top-right">
+        <div id="alive-count">Vivos: <span>20</span></div>
+        <div id="kill-count">Kills: <span>0</span></div>
+        <div id="kill-feed"></div>
+      </div>
+
+      <div id="center-crosshair">+</div>
+      <div id="hitmarker" class="hidden">✕</div>
+      <div id="damage-indicator"></div>
+
+      <div id="bottom-hud">
+        <div id="armor-info">
+          <div class="armor-slot" id="helmet-slot">
+            <span class="level">-</span>
+            <div class="durability-bar"></div>
+          </div>
+          <div class="armor-slot" id="vest-slot">
+            <span class="level">-</span>
+            <div class="durability-bar"></div>
+          </div>
+        </div>
+
+        <div id="health-bars">
+          <div id="ep-bar-container">
+            <div id="ep-bar"></div>
+          </div>
+          <div id="hp-bar-container">
+            <div id="hp-bar"></div>
+            <span id="hp-text">200/200</span>
+          </div>
+        </div>
+
+        <div id="weapon-slots">
+          <div class="weapon-slot active" id="weapon-1">
+            <span class="weapon-name">Punhos</span>
+            <span class="ammo">∞</span>
+          </div>
+          <div class="weapon-slot" id="weapon-2">
+            <span class="weapon-name">-</span>
+            <span class="ammo">-</span>
+          </div>
+          <div class="utility-slot" id="gloo-slot">
+            <span>G</span>
+            <span class="count">0</span>
+          </div>
+          <div class="utility-slot" id="medkit-slot">
+            <span>H</span>
+            <span class="count">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="menu-screen">
+      <div class="menu-content">
+        <h1>FREE FIRE WEB 3D</h1>
+        <p class="subtitle">Battle Royale Procedural</p>
+        
+        <div class="settings">
+          <label>
+            Sensibilidade
+            <input type="range" id="sensitivity" min="0.1" max="3" step="0.1" value="1.0" />
+            <span id="sens-value">1.0</span>
+          </label>
+          <label>
+            Qualidade
+            <select id="quality">
+              <option value="low">Baixo</option>
+              <option value="medium" selected>Médio</option>
+              <option value="high">Alto</option>
+            </select>
+          </label>
+        </div>
+
+        <button id="start-btn" class="big-btn">INICIAR PARTIDA</button>
+        <p class="hint">Clique para capturar o mouse • WASD mover • Mouse olhar • Espaço pular</p>
+      </div>
+    </div>
+
+    <div id="gameover-screen" class="hidden">
+      <div class="menu-content">
+        <h1 id="result-title">ELIMINADO</h1>
+        <div id="stats">
+          <p>Posição: <span id="final-position">#12 / 20</span></p>
+          <p>Kills: <span id="final-kills">0</span></p>
+          <p>Dano: <span id="final-damage">0</span></p>
+          <p>Tempo: <span id="final-time">00:00</span></p>
+        </div>
+        <button id="play-again-btn" class="big-btn">JOGAR NOVAMENTE</button>
+      </div>
+    </div>
+
+    <div id="drop-prompt" class="hidden">
+      <p>Pressione <kbd>F</kbd> ou <kbd>ESPAÇO</kbd> para Pular</p>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
