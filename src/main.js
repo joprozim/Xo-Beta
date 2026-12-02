@@ -1,5 +1,5 @@
 /**
- * main.js - Free Fire Web 3D - Mobile + SafeZone + Bots
+ * main.js - Free Fire Web 3D
  */
 import * as THREE from 'three';
 import { engine } from './core/Engine.js';
@@ -81,7 +81,6 @@ function init() {
   terrain.generate();
   player = new PlayerController(engine.scene, terrain);
   cameraCtrl = new ThirdPersonCamera(engine.camera, player, terrain);
-  cameraCtrl.setCollisionMeshes([terrain.mesh]);
   weapons = new WeaponSystem(player, engine.scene, engine.camera);
   weapons.setTerrain(terrain.mesh);
   zone = new SafeZoneManager(engine.scene);
@@ -94,7 +93,7 @@ function init() {
 
   isRunning = true;
   animate();
-  console.log('%c[Free Fire Web 3D] Completo!', 'color:#ff9800;font-weight:bold');
+  console.log('%c[Free Fire Web 3D] OK', 'color:#ff9800;font-weight:bold');
 }
 
 function resetGame() {
@@ -127,6 +126,9 @@ function startMatch() {
   bots = spawnBots(engine.scene, terrain, GameConfig.BOT_COUNT);
   weapons.setTargets(bots);
   zone.start();
+  player.yaw = 0;
+  player.pitch = 0;
+  cameraCtrl.snap();
   if (!mobileControls.enabled) inputManager.requestLock();
   updateHudStats({ hp: player.hp, ep: player.ep });
   updateWeaponHud();
