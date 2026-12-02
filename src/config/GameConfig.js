@@ -1,8 +1,6 @@
 /**
  * GameConfig.js
- * Constantes globais do jogo - Free Fire Web 3D
  */
-
 export const GameConfig = {
   MAP_SIZE: 600,
   TERRAIN_SEGMENTS: 150,
@@ -24,7 +22,8 @@ export const GameConfig = {
   CAMERA_FOV_DEFAULT: 70,
   CAMERA_FOV_ADS: 45,
   CAMERA_FOV_SNIPER: 20,
-  CAMERA_OFFSET: { x: 0.65, y: 1.65, z: -3.2 },
+  // 3ª pessoa estilo Free Fire — personagem bem visível
+  CAMERA_OFFSET: { x: 1.1, y: 1.75, z: -4.8 },
   CAMERA_SENSITIVITY_BASE: 0.0022,
 
   AIRPLANE_ALTITUDE: 180,
@@ -41,7 +40,6 @@ export const GameConfig = {
   ],
   FINAL_ZONE_RADIUS: 5,
 
-  // Bots balanceados
   BOT_COUNT: 12,
   BOT_DETECTION_RANGE: 42,
   BOT_LOOT_RANGE: 40,
@@ -70,5 +68,4 @@ export const GameConfig = {
     LOOT_EPIC: 0xffaa00
   }
 };
-
 export default GameConfig;
