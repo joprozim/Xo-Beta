@@ -1,5 +1,5 @@
 /**
- * LootSystem.js - armas e itens no chão
+ * LootSystem.js - sem PointLight (leve)
  */
 import * as THREE from 'three';
 import { GameConfig } from '../config/GameConfig.js';
@@ -7,8 +7,8 @@ import { WeaponsConfig } from '../config/WeaponsConfig.js';
 import { ItemsConfig } from '../config/ItemsConfig.js';
 import { eventBus } from '../core/EventBus.js';
 
-const WEAPON_POOL = ['M4A1', 'AK47', 'UMP', 'MP40', 'AWM', 'SCAR', 'M1014'];
-const ITEM_POOL = ['HELMET_1', 'HELMET_2', 'VEST_1', 'VEST_2', 'MEDKIT', 'GLOO_WALL'];
+const WEAPON_POOL = ['M4A1','AK47','UMP','MP40','AWM','SCAR','M1014'];
+const ITEM_POOL = ['HELMET_1','VEST_1','MEDKIT','GLOO_WALL'];
 
 export class LootSystem {
   constructor(scene, terrain) {
@@ -20,9 +20,9 @@ export class LootSystem {
     this.pickupRange = 3.2;
   }
 
-  spawnAroundMap(count = 80) {
+  spawnAroundMap(count = 22) {
     this.clear();
-    const half = GameConfig.MAP_SIZE / 2 - 20;
+    const half = GameConfig.MAP_SIZE / 2 - 25;
     for (let i = 0; i < count; i++) {
       const x = (Math.random() - 0.5) * half * 2;
       const z = (Math.random() - 0.5) * half * 2;
@@ -30,11 +30,11 @@ export class LootSystem {
       const isWeapon = Math.random() < 0.55;
       let def, kind;
       if (isWeapon) {
-        const key = WEAPON_POOL[Math.floor(Math.random() * WEAPON_POOL.length)];
-        def = WeaponsConfig[key]; kind = 'weapon';
+        def = WeaponsConfig[WEAPON_POOL[Math.floor(Math.random()*WEAPON_POOL.length)]];
+        kind = 'weapon';
       } else {
-        const key = ITEM_POOL[Math.floor(Math.random() * ITEM_POOL.length)];
-        def = ItemsConfig[key]; kind = 'item';
+        def = ItemsConfig[ITEM_POOL[Math.floor(Math.random()*ITEM_POOL.length)]];
+        kind = 'item';
       }
       if (!def) continue;
       const mesh = this._makePickupMesh(def, kind);
@@ -48,25 +48,24 @@ export class LootSystem {
     const color = def.color || (kind === 'weapon' ? 0xffcc44 : 0x88ff88);
     const g = new THREE.Group();
     const glow = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.55, 0.55, 0.08, 12),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 })
+      new THREE.CylinderGeometry(0.5, 0.5, 0.06, 8),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5 })
     );
     g.add(glow);
     if (kind === 'weapon') {
       const body = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, 0.18, 0.28),
-        new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.5, roughness: 0.4 })
+        new THREE.BoxGeometry(1.0, 0.16, 0.24),
+        new THREE.MeshBasicMaterial({ color: 0x333333 })
       );
-      body.position.y = 0.25; g.add(body);
-      const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.1), new THREE.MeshStandardMaterial({ color: 0x222222 }));
-      barrel.position.set(0.6, 0.28, 0); g.add(barrel);
+      body.position.y = 0.22; g.add(body);
     } else {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshStandardMaterial({ color, roughness: 0.5 }));
-      box.position.y = 0.35; g.add(box);
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 0.45, 0.45),
+        new THREE.MeshBasicMaterial({ color })
+      );
+      box.position.y = 0.3; g.add(box);
     }
-    const light = new THREE.PointLight(color, 0.45, 6);
-    light.position.y = 0.5; g.add(light);
-    g.userData.bob = Math.random() * Math.PI * 2;
+    g.userData.bob = Math.random() * 6;
     return g;
   }
 
@@ -74,11 +73,13 @@ export class LootSystem {
     let nearest = null, nearestDist = this.pickupRange;
     for (const p of this.pickups) {
       if (p.taken) continue;
-      p.mesh.userData.bob += delta * 2;
-      p.mesh.rotation.y += delta * 1.5;
-      const baseY = this.terrain.getHeightAt(p.mesh.position.x, p.mesh.position.z) + 0.4;
-      p.mesh.position.y = baseY + Math.sin(p.mesh.userData.bob) * 0.12;
       const d = playerPos.distanceTo(p.mesh.position);
+      if (d < 35) {
+        p.mesh.userData.bob += delta * 2;
+        p.mesh.rotation.y += delta;
+        const baseY = this.terrain.getHeightAtFast ? this.terrain.getHeightAtFast(p.mesh.position.x, p.mesh.position.z) + 0.4 : p.mesh.position.y;
+        p.mesh.position.y = baseY + Math.sin(p.mesh.userData.bob) * 0.1;
+      }
       if (d < nearestDist) { nearestDist = d; nearest = p; }
     }
     return nearest;
@@ -93,8 +94,7 @@ export class LootSystem {
       eventBus.emit('LOOT_PICKED', { name: pickup.def.name, type: 'weapon' });
       return true;
     }
-    const type = pickup.def.type;
-    if (pickup.def.id === 'medkit' || type === 'heal') {
+    if (pickup.def.id === 'medkit' || pickup.def.type === 'heal') {
       player.hp = Math.min(200, player.hp + 75);
       eventBus.emit('PLAYER_STATS_CHANGED', { hp: player.hp });
     }
@@ -107,10 +107,7 @@ export class LootSystem {
       this.group.remove(p.mesh);
       p.mesh.traverse(c => {
         if (c.geometry) c.geometry.dispose();
-        if (c.material) {
-          if (Array.isArray(c.material)) c.material.forEach(m => m.dispose());
-          else c.material.dispose();
-        }
+        if (c.material) c.material.dispose();
       });
     }
     this.pickups = [];
