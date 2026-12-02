@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  // Importante para GitHub Pages / qualquer subpath
+  base: './',
   root: '.',
   publicDir: 'public',
   server: {
@@ -11,7 +13,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
-    target: 'esnext'
+    target: 'esnext',
+    assetsDir: 'assets'
   },
   optimizeDeps: {
     include: ['three']
