@@ -1,9 +1,9 @@
 /**
- * GameConfig.js
+ * GameConfig.js - defaults leves
  */
 export const GameConfig = {
   MAP_SIZE: 600,
-  TERRAIN_SEGMENTS: 150,
+  TERRAIN_SEGMENTS: 64,
   OCEAN_LEVEL: 0,
   GRAVITY: -28,
 
@@ -22,7 +22,6 @@ export const GameConfig = {
   CAMERA_FOV_DEFAULT: 70,
   CAMERA_FOV_ADS: 45,
   CAMERA_FOV_SNIPER: 20,
-  // 3ª pessoa estilo Free Fire — personagem bem visível
   CAMERA_OFFSET: { x: 1.1, y: 1.75, z: -4.8 },
   CAMERA_SENSITIVITY_BASE: 0.0022,
 
@@ -40,7 +39,7 @@ export const GameConfig = {
   ],
   FINAL_ZONE_RADIUS: 5,
 
-  BOT_COUNT: 12,
+  BOT_COUNT: 6,
   BOT_DETECTION_RANGE: 42,
   BOT_LOOT_RANGE: 40,
   BOT_GRACE_TIME: 25,
@@ -53,9 +52,9 @@ export const GameConfig = {
   GLOO_HEIGHT: 2.2,
   GLOO_DISTANCE: 2.8,
 
-  SHADOW_MAP_SIZE: 2048,
-  MAX_PARTICLES: 200,
-  OBJECT_POOL_SIZE: 100,
+  SHADOW_MAP_SIZE: 1024,
+  MAX_PARTICLES: 80,
+  OBJECT_POOL_SIZE: 40,
 
   COLORS: {
     SKY: 0x87CEEB,
