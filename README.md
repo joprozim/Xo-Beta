@@ -16,23 +16,23 @@ Abre em http://localhost:5173
 ## Status do desenvolvimento
 
 ### Parte 1 ✅
-- Estrutura de pastas + Vite + package.json
-- index.html + CSS (HUD + Menus)
-- GameConfig / WeaponsConfig / ItemsConfig
-- Engine, InputManager, StateMachine, EventBus, ObjectPool
+- Estrutura + Vite + HUD + Menus + Engine + Input + StateMachine
 
-### Parte 2 ✅ (atual)
-- **TerrainGenerator** — relevo procedural multi-oitava, praias, platôs, `getHeightAt`
-- **CharacterMeshBuilder** — boneco articulado completo + slots de equipamento
-- **PlayerController** — WASD, sprint, agachar (C), deitar (Z), pular, regeneração EP→HP, suporte a paraquedas
-- **ThirdPersonCamera** — ombro direito, spring arm, ADS, shake, ajuste por postura
-- main.js totalmente integrado
+### Parte 2 ✅
+- TerrainGenerator, CharacterMeshBuilder, PlayerController, ThirdPersonCamera
+
+### Parte 3 ✅ (atual)
+- **WeaponSystem** — tiro com raycast, spread, recoil, recarga, tracers
+- Hitmarker (branco / headshot vermelho)
+- ADS (botão direito)
+- Troca de armas (1 / 2 / 3)
+- Loadout inicial: M4A1 + UMP ao iniciar partida
+- HUD de armas e munição em tempo real
 
 ### Próximas partes
-- [ ] AirplaneSystem + Drop (queda livre real)
-- [ ] WeaponSystem + balística + hitmarkers
+- [ ] AirplaneSystem + Drop real
 - [ ] SafeZoneManager (gás)
-- [ ] BuildingFactory (casas entráveis)
+- [ ] BuildingFactory
 - [ ] BotAI
 - [ ] GlooWallSystem
 - [ ] Inventory + Loot
@@ -41,26 +41,30 @@ Abre em http://localhost:5173
 
 ## Controles atuais
 
-| Tecla | Ação |
-|-------|------|
+| Tecla / Input | Ação |
+|---------------|------|
 | WASD | Mover |
-| Mouse | Olhar (com pointer lock) |
+| Mouse | Olhar |
+| Botão Esquerdo | Atirar |
+| Botão Direito | Mirar (ADS) |
 | Shift | Correr |
 | C | Agachar |
 | Z | Deitar |
 | Espaço | Pular |
-| Clique esquerdo no jogo | Capturar mouse |
+| 1 / 2 / 3 | Trocar arma |
+| R | Recarregar |
+| Clique na tela | Capturar mouse |
 
 ## Estrutura
 
 ```
 src/
-├── config/         # GameConfig, Weapons, Items
-├── core/           # Engine, Input, StateMachine, EventBus, ObjectPool
+├── config/
+├── core/
 ├── world/          # TerrainGenerator
-├── entities/       # CharacterMeshBuilder, PlayerController, ThirdPersonCamera
-├── combat/         # (próximo)
-├── audio/          # (próximo)
-├── ui/             # (próximo)
+├── entities/       # Character, Player, Camera
+├── combat/         # WeaponSystem ✅
+├── audio/
+├── ui/
 └── main.js
 ```
